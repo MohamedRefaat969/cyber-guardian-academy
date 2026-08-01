@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cyber Guardian Academy</title>
+<style>
+  :root {
+    --bg: #0a0e17;
+    --bg2: #101626;
+    --panel: #141c30;
+    --panel2: #1a2440;
+    --line: #25304d;
+    --green: #00ff9d;
+    --cyan: #00e5ff;
+    --pink: #ff3e7f;
+    --yellow: #ffd166;
+    --red: #ff4d5e;
+    --purple: #a78bfa;
+    --text: #d7e2f4;
+    --dim: #7d8db0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", Consolas, "Courier New", monospace;
+    background: radial-gradient(1200px 800px at 80% -10%, #12224a 0%, transparent 60%),
+                radial-gradient(900px 700px at -10% 110%, #1c1130 0%, transparent 60%),
+                var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+  canvas#matrix { position: fixed; inset: 0; z-index: 0; opacity: .12; pointer-events: none; }
+  .wrap { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 16px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    background: linear-gradient(90deg, rgba(0,255,157,.08), rgba(0,229,255,.05));
+    border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 16px; margin-bottom: 18px;
+  }
+  .logo { font-size: 20px; font-weight: 800; letter-spacing: 1px; color: var(--green);
+    text-shadow: 0 0 12px rgba(0,255,157,.6); }
+  .logo span { color: var(--cyan); }
+  .stats { display: flex; gap: 14px; font-size: 13px; flex-wrap: wrap; }
+  .stat { display: flex; align-items: center; gap: 6px; }
+  .stat b { color: var(--yellow); font-size: 15px; }
+  .xpbar { width: 130px; height: 9px; background: #0a0e17; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+  .xpbar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--cyan)); transition: width .5s; }
+  .screen { display: none; animation: fade .35s ease; }
+  .screen.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  h1 { font-size: 30px; color: var(--green); text-shadow: 0 0 18px rgba(0,255,157,.5); }
+  h2 { font-size: 20px; color: var(--cyan); margin-bottom: 10px; }
+  p.sub { color: var(--dim); margin: 6px 0 18px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px; cursor: pointer; transition: .2s; position: relative;
+  }
+  .card:hover { border-color: var(--green); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,255,157,.12); }
+  .card .icon { font-size: 30px; }
+  .card h3 { font-size: 16px; margin: 8px 0 4px; color: var(--text); }
+  .card p { font-size: 12.5px; color: var(--dim); line-height: 1.45; }
+  .card .done { position: absolute; top: 12px; right: 12px; color: var(--green); font-size: 20px; }
+  .badges { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .badge { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 12px; }
+  .badge.locked { opacity: .35; }
+  .badge .bk { font-size: 18px; }
+  .btn {
+    display: inline-block; border: 1px solid var(--cyan); color: var(--cyan); background: transparent;
+    padding: 10px 20px; border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 14px;
+    letter-spacing: .5px; transition: .2s;
+  }
+  .btn:hover { background: rgba(0,229,255,.15); }
+  .btn.green { border-color: var(--green); color: var(--green); }
+  .btn.green:hover { background: rgba(0,255,157,.15); }
+  .btn.pink { border-color: var(--pink); color: var(--pink); }
+  .btn.pink:hover { background: rgba(255,62,127,.15); }
+  .btn.small { padding: 6px 12px; font-size: 12.5px; }
+  .lesson {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 22px; margin-bottom: 18px; line-height: 1.7; font-size: 15px;
+  }
+  .lesson h3 { color: var(--green); margin: 18px 0 8px; font-size: 17px; }
+  .lesson ul { padding-left: 22px; }
+  .lesson li { margin: 6px 0; }
+  .lesson .tip { border-left: 3px solid var(--green); background: rgba(0,255,157,.06); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+  .lesson .warn { border-left: 3px solid var(--red); background: rgba(255,77,94,.07); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+  .term { background: #0a0e17; border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; font-family: Consolas, monospace; color: var(--cyan); overflow-x: auto; white-space: nowrap; }
+  .quizQ { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 14px; }
+  .quizQ .q { font-weight: 700; margin-bottom: 12px; font-size: 15px; }
+  .opt { display: block; width: 100%; text-align: left; background: var(--bg2); border: 1px solid var(--line);
+    color: var(--text); padding: 12px 14px; border-radius: 8px; margin: 8px 0; cursor: pointer; font-family: inherit; font-size: 14px; transition: .15s; }
+  .opt:hover:not(:disabled) { border-color: var(--cyan); }
+  .opt.sel { border-color: var(--yellow); }
+  .opt.correct { border-color: var(--green); background: rgba(0,255,157,.1); }
+  .opt.wrong { border-color: var(--red); background: rgba(255,77,94,.1); }
+  .opt:disabled { cursor: default; opacity: .85; }
+  .explain { font-size: 13px; color: var(--dim); margin-top: 8px; display: none; }
+  .explain.show { display: block; }
+  .meter-wrap { margin: 16px 0; }
+  .meter { height: 18px; background: #0a0e17; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0%; background: var(--red); transition: .2s; }
+  .strength { font-weight: 700; font-size: 14px; }
+  .input { width: 100%; background: var(--bg2); border: 1px solid var(--line); color: var(--text);
+    padding: 12px 14px; border-radius: 8px; font-family: inherit; font-size: 15px; margin: 8px 0; }
+  .input:focus { outline: none; border-color: var(--cyan); }
+  label { font-size: 13.5px; color: var(--dim); }
+  .fw-row { display: flex; align-items: center; gap: 10px; background: var(--bg2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px 12px; margin: 10px 0; animation: fade .3s; }
+  .fw-row .pk { font-family: Consolas, monospace; color: var(--cyan); font-size: 14px; flex: 1; }
+  .fw-row .btn { padding: 6px 16px; font-size: 13px; }
+  .fw-tag { font-size: 12px; padding: 2px 8px; border-radius: 6px; margin-left: 8px; }
+  .scenario { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 12px 0; font-style: italic; }
+  .result-box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 28px; text-align: center; margin: 20px 0; }
+  .result-box .big { font-size: 44px; }
+  .result-box h2 { margin-top: 8px; }
+  #toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2);
+    border: 1px solid var(--green); color: var(--green); padding: 10px 20px; border-radius: 8px; z-index: 99;
+    opacity: 0; pointer-events: none; transition: .3s; font-size: 14px; }
+  #toast.show { opacity: 1; }
+  .progress-dots { display: flex; gap: 6px; margin: 10px 0; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--bg2); border: 1px solid var(--line); }
+  .dot.on { background: var(--green); border-color: var(--green); }
+  .navrow { display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+  .footer { text-align: center; color: var(--dim); font-size: 12px; margin: 30px 0 10px; }
+  ::selection { background: rgba(0,255,157,.3); }
+</style>
+</head>
+<body>
+<canvas id="matrix"></canvas>
+<div id="toast"></div>
+
+<div class="wrap">
+  <header>
+    <div class="logo">&#128737; CYBER GUARDIAN <span>ACADEMY</span></div>
+    <div class="stats">
+      <div class="stat">XP: <b id="xp">0</b></div>
+      <div class="stat">Level: <b id="lvl">1</b></div>
+      <div class="stat">Badges: <b id="badgeCount">0</b>/7</div>
+      <div class="xpbar"><i id="xpfill"></i></div>
+    </div>
+  </header>
+
+  <!-- HOME -->
+  <div id="home" class="screen active">
+    <h1>&#128276; Welcome, Future Cyber Defender</h1>
+    <p class="sub">The internet is full of hidden dangers. Complete 6 training missions to become a certified <b style="color:var(--green)">Cyber Guardian</b>. Earn XP and badges as you learn!</p>
+    <h2>Select a Mission</h2>
+    <div id="cards" class="cards"></div>
+    <div style="margin-top:26px">
+      <h2>&#127941; Your Badges</h2>
+      <div id="badges" class="badges"></div>
+    </div>
+  </div>
+
+  <!-- MISSION SCREEN -->
+  <div id="mission" class="screen">
+    <button class="btn small" onclick="showScreen('home')">&#8592; Missions</button>
+    <div id="missionBody"></div>
+  </div>
+</div>
+
+<div class="footer">CYBER GUARDIAN ACADEMY &bull; An educational game for beginners &bull; Learn to stay safe online</div>
+
+<script>
+/* ================= STATE ================= */
+var state = {
+  xp: 0,
+  badges: [false,false,false,false,false,false,false],
+  passed: [false,false,false,false,false,false,false]
+};
+try { var saved = JSON.parse(localStorage.getItem('cga_save')); if (saved) state = Object.assign(state, saved); } catch(e){}
+
+function save() { try { localStorage.setItem('cga_save', JSON.stringify(state)); } catch(e){} }
+
+var LEVELS = [
+  { need: 0 }, { need: 120 }, { need: 260 }, { need: 420 }, { need: 600 }, { need: 800 }, { need: 1000 }
+];
+function levelFor(xp){ var l = 1; for (var i=0;i<LEVELS.length;i++){ if (xp >= LEVELS[i].need) l = i+1; } return l; }
+function lvlProgress(){ var l = levelFor(state.xp); var base = LEVELS[l-1].need; var next = (l < LEVELS.length) ? LEVELS[l].need : base + 200; return (state.xp - base) / (next - base); }
+
+function refreshStats(){
+  document.getElementById('xp').textContent = state.xp;
+  var l = levelFor(state.xp);
+  document.getElementById('lvl').textContent = l;
+  document.getElementById('badgeCount').textContent = state.badges.filter(Boolean).length;
+  document.getElementById('xpfill').style.width = Math.round(lvlProgress()*100) + '%';
+}
+
+function toast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+}
+
+/* ================= MISSIONS DATA ================= */
+var MISSIONS = [
+  {
+    id: 0, icon: "&#128274;", name: "Password Fortress",
+    desc: "Learn to build unbreakable passwords and crack weak ones.",
+    lesson: {
+      h: "Passwords: Your First Line of Defense",
+      body: `<h3>Why do passwords matter?</h3>
+        <p>A password is like a key to your digital house. If it's weak, anyone can walk in and steal your data, money, or identity. Cyber criminals use powerful computers that can <b>guess millions of passwords per second</b>.</p>
+        <h3>What makes a password STRONG?</h3>
+        <ul>
+          <li><b>Long</b> - at least 12 characters (longer = stronger)</li>
+          <li><b>Mixed</b> - uppercase + lowercase + numbers + symbols</li>
+          <li><b>Random</b> - never your name, birthday, or dictionary words</li>
+          <li><b>Unique</b> - a different password for every account</li>
+        </ul>
+        <div class="tip">&#128161; <b>Great trick:</b> Use a "passphrase" — a sentence you can remember but is hard to guess, like <span class="term">Blue@Elephant!Jumps#42</span></div>
+        <div class="warn">&#9888; <b>NEVER</b> reuse passwords or use things like "123456", "password", or your pet's name — they're cracked in seconds!</div>
+        <h3>Bonus security</h3>
+        <ul>
+          <li><b>2FA (Two-Factor Authentication)</b>: adds a second lock, like a code sent to your phone.</li>
+          <li><b>Password Manager</b>: a vault app that stores strong random passwords for you.</li>
+        </ul>`,
+      interactive: { type: 'passmeter' },
+      quiz: [
+        { q: "Which password is the STRONGEST?", opts: ["12345678", "Sunny!7", "G!raffe#Rain@Taco2", "abcdefgh"], a: 2 },
+        { q: "How long should a strong password be?", opts: ["At least 4 characters", "At least 8 characters", "At least 12 characters", "As long as your name"], a: 2 },
+        { q: "What does 2FA add to your account?", opts: ["A second lock, like a phone code", "More ads", "Faster internet", "A backup password"], a: 0 },
+        { q: "Using the same password for every site is...", opts: ["Smart - easy to remember", "Safe if it's long", "Dangerous - one leak hurts all", "Only ok for email"], a: 2 },
+        { q: "Which is a smart way to keep many strong passwords?", opts: ["Write them on sticky notes", "A password manager", "Tell a friend to remember", "Use your name in all of them"], a: 1 }
+      ]
+    }
+  },
+  {
+    id: 1, icon: "&#128248;", name: "Phishing Detective",
+    desc: "Spot sneaky scam emails before they trick you.",
+    lesson: {
+      h: "Phishing: The Art of the Trick",
+      body: `<h3>What is phishing?</h3>
+        <p>Phishing (say it like "fishing") is when a scammer sends a fake message that <b>pretends to be a real company</b> — like your bank, school, or a famous app — hoping you'll click a link or give up your password.</p>
+        <h3>Red flags to look for:</h3>
+        <ul>
+          <li><b>Urgency</b> - "Your account will be CLOSED in 24 hours!" (panic makes you act without thinking)</li>
+          <li><b>Wrong sender</b> - the email address is weird like <span class="term">banK-support@gmail.com</span></li>
+          <li><b>Spelling & grammar</b> mistakes</li>
+          <li><b>Asking for personal info</b> (real companies NEVER ask for your password by email)</li>
+          <li><b>Suspicious links</b> - hover before clicking; the real link may be different from what's shown</li>
+        </ul>
+        <div class="warn">&#9888; <b>Rule:</b> When in doubt, DON'T click. Contact the real company using their official website or app.</div>
+        <div class="tip">&#128161; <b>Test links safely:</b> hover your mouse over a link to see its real destination before clicking.</div>`,
+      interactive: { type: 'phishing' },
+      quiz: [
+        { q: "An email says 'Your bank account is frozen — click now to fix it!'. This is most likely...", opts: ["A helpful reminder", "Phishing trying to panic you", "A new bank policy", "A safe automated message"], a: 1 },
+        { q: "Real companies will NEVER ask you for ______ by email.", opts: ["Feedback", "Your birthday party date", "Your password", "Which phone you use"], a: 2 },
+        { q: "What's a red flag in an email address?", opts: ["It has numbers", "It's long", "It doesn't match the company, e.g. 'amaz0n-support@mail.ru'", "It's short"], a: 2 },
+        { q: "Before clicking a link in an email you should...", opts: ["Hover to check the real address", "Click quickly before it expires", "Ask a stranger", "Never check anything"], a: 0 },
+        { q: "If you already clicked a phishing link, what should you do?", opts: ["Nothing, it's fine", "Change your password & report it", "Click it again", "Send it to friends"], a: 1 }
+      ]
+    }
+  },
+  {
+    id: 2, icon: "&#129513;", name: "Malware Defense",
+    desc: "Learn how viruses spread and how to fight back.",
+    lesson: {
+      h: "Malware: Digital Germs",
+      body: `<h3>What is malware?</h3>
+        <p><b>Malware</b> = <b>mal</b>icious soft<b>ware</b>. It's software designed to harm you. Common types include:</p>
+        <ul>
+          <li><b>Virus</b> - attaches to files and spreads to other programs</li>
+          <li><b>Ransomware</b> - locks your files and demands money to unlock them</li>
+          <li><b>Spyware</b> - secretly watches you and steals info</li>
+          <li><b>Trojan</b> - disguises itself as something good, like a "free game"</li>
+          <li><b>Keylogger</b> - records every key you press</li>
+        </ul>
+        <h3>How malware sneaks in</h3>
+        <ul>
+          <li>Fake downloads from untrusted sites</li>
+          <li>Attachments in suspicious emails</li>
+          <li>Infected USB drives</li>
+          <li>Pop-ups saying "Your PC is infected — download this!"</li>
+        </ul>
+        <div class="tip">&#128161; <b>Defense:</b> only download from official sites, keep your software updated, and run a trusted antivirus. Never plug in random USB sticks!</div>`,
+      interactive: { type: 'malware' },
+      quiz: [
+        { q: "Software that locks your files and demands money is called...", opts: ["Adware", "Ransomware", "Firewall", "Spam"], a: 1 },
+        { q: "A program that hides inside a 'free game' to harm you is a...", opts: ["Trojan", "Screen saver", "Browser", "Driver"], a: 0 },
+        { q: "A 'Your PC is infected, click here to fix it!' pop-up is...", opts: ["Usually a scam, don't click", "Always from Microsoft", "Good advice", "Required to visit sites"], a: 0 },
+        { q: "Which is the SAFEST way to get a new app?", opts: ["Random pop-up ad", "Official app store or official site", "A link from a stranger", "An attachment email"], a: 1 },
+        { q: "Found a USB stick on the ground. What do you do?", opts: ["Plug it in right away", "Give it to the teacher & don't plug it in", "Open files on your PC", "Lend it to a friend to test"], a: 1 }
+      ]
+    }
+  },
+  {
+    id: 3, icon: "&#128737;", name: "Network Shield",
+    desc: "Build a firewall and protect your network traffic.",
+    lesson: {
+      h: "Networks, Firewalls & Wi-Fi Safety",
+      body: `<h3>What is a network?</h3>
+        <p>When your computer talks to the internet, it sends small bundles of data called <b>packets</b>. Every packet has a <b>source</b>, a <b>destination</b>, and a <b>port</b> (a number that tells which service it wants, like email, web, or file sharing).</p>
+        <h3>What is a firewall?</h3>
+        <p>A <b>firewall</b> is a guard that checks every packet and decides: <b>ALLOW</b> or <b>BLOCK</b>. It stops dangerous traffic from entering your device.</p>
+        <h3>Wi-Fi rules</h3>
+        <ul>
+          <li>Use <b>strong passwords</b> on your router</li>
+          <li>Avoid free public Wi-Fi for banking — anyone can spy on it</li>
+          <li>If you must use public Wi-Fi, use a <b>VPN</b> (a private encrypted tunnel)</li>
+          <li>Don't connect to networks with weird names</li>
+        </ul>
+        <div class="tip">&#128161; <b>Remember:</b> "HTTPS" in the address bar means the connection is encrypted — that lock icon is your friend.</div>
+        <h3>Secure network design &amp; segmentation</h3>
+        <div class="term">Internet &#8595; [Firewall] &#8595; [Web Server] &#8595; [Internal Network] &#8595; PCs / Database / Admin Server</div>
+        <p>If all devices are on one single network, compromising <b>one</b> device may let an attacker reach <b>all the others</b>. <b>Network Segmentation</b> splits critical systems into separate networks so an attack can't spread far.</p>
+        <div class="tip">&#128161; <b>Before:</b> one network for everything = higher risk. &nbsp;<b>After:</b> separate segments = better protection, limited attack spread.</div>`,
+      interactive: { type: 'firewall' },
+      quiz: [
+        { q: "Small bundles of data traveling across the internet are called...", opts: ["Envelopes", "Packets", "Batteries", "Calls"], a: 1 },
+        { q: "The main job of a firewall is to...", opts: ["Make the internet faster", "Allow or block traffic", "Create passwords", "Send emails"], a: 1 },
+        { q: "Free public Wi-Fi is risky because...", opts: ["It costs money", "Others on it can spy on your data", "It's too fast", "It changes your name"], a: 1 },
+        { q: "What makes 'https://' safer than 'http://'?", opts: ["It's shorter", "It encrypts the connection", "It blocks all viruses", "It's a brand name"], a: 1 },
+        { q: "A VPN helps you by...", opts: ["Creating an encrypted tunnel for your traffic", "Giving free internet", "Stopping all passwords", "Making your screen brighter"], a: 0 }
+      ]
+    }
+  },
+  {
+    id: 4, icon: "&#129300;", name: "Social Engineering",
+    desc: "Outsmart people who try to trick you in real life.",
+    lesson: {
+      h: "Social Engineering: Hacking People",
+      body: `<h3>Why hack computers when you can hack people?</h3>
+        <p><b>Social engineering</b> is tricking a person into giving away secrets. Computers are hard to break — but a friendly phone call can get past any firewall. Attackers use <b>confidence, kindness, or fear</b> to win you over.</p>
+        <h3>Common tricks</h3>
+        <ul>
+          <li><b>Pretending to be someone:</b> "Hi, I'm from the IT department, what's your password?"</li>
+          <li><b>Urgency & authority:</b> "This is the manager, do it NOW."</li>
+          <li><b>Baiting:</b> leaving a free USB or gift card to tempt you</li>
+          <li><b>Tailgating:</b> following you through a locked door</li>
+          <li><b>Fake friend requests</b> to collect personal info about you</li>
+        </ul>
+        <div class="tip">&#128161; <b>Golden rules:</b> Never share passwords or codes with ANYONE — not even "IT". Verify by calling the real person/company yourself. Trust your gut.</div>`,
+      interactive: { type: 'social' },
+      quiz: [
+        { q: "Social engineering is about hacking...", opts: ["Only computers", "People with psychology and tricks", "Networks", "Passwords only"], a: 1 },
+        { q: "Someone calls saying they're 'IT support' and needs your password. You should...", opts: ["Give it quickly", "Politely decline and verify by calling the real IT number", "Email it to them", "Read it slowly"], a: 1 },
+        { q: "A stranger at the door asks you to hold it open because 'their badge won't scan'. This is...", opts: ["Tailgating, a common trick", "Very normal", "A school rule", "No risk at all"], a: 0 },
+        { q: "A 'free' USB drive left on a table is...", opts: ["A lucky gift", "Likely bait with malware — avoid it", "Always safe to plug in", "Best given to a friend"], a: 1 },
+        { q: "Who is allowed to know your password?", opts: ["Your best friend", "IT support", "Your teacher", "No one — it stays secret"], a: 3 }
+      ]
+    }
+  },
+  {
+    id: 5, icon: "&#128100;", name: "Privacy Vault",
+    desc: "Protect your personal data and social media identity.",
+    lesson: {
+      h: "Privacy: Guarding Your Digital Self",
+      body: `<h3>Your data is valuable</h3>
+        <p>Companies and criminals both want your personal data — your name, photos, location, habits. Once something is online, it can be copied and shared <b>forever</b>.</p>
+        <h3>Smart habits</h3>
+        <ul>
+          <li><b>Check privacy settings</b> on social media — set posts to Friends, not Public</li>
+          <li><b>Never overshare:</b> school, address, travel plans, and ID photos stay offline</li>
+          <li><b>Think before posting:</b> would you want a future boss to see this?</li>
+          <li><b>Turn off location</b> when you don't need it</li>
+          <li>Don't accept friend requests from strangers</li>
+        </ul>
+        <div class="warn">&#9888; <b>The internet never forgets.</b> Screenshots, copies, and archives live forever — even after you delete.</div>
+        <div class="tip">&#128161; <b>Golden rule:</b> Before posting, ask yourself: "Is it true? Is it kind? Is it private?"</div>`,
+      interactive: { type: 'privacy' },
+      quiz: [
+        { q: "Once you post something online...", opts: ["It's gone when you delete it", "It may be copied and stay forever", "Only you can see it", "It becomes private after a day"], a: 1 },
+        { q: "What's a good social media privacy setting?", opts: ["Public so everyone sees", "Friends only", "Only your hometown", "No settings needed"], a: 1 },
+        { q: "Sharing your home address online is...", opts: ["Fine with friends", "Risky - it's personal info", "Required for school", "Always safe"], a: 1 },
+        { q: "A stranger sends a friend request. Best move?", opts: ["Accept & chat", "Accept to be polite", "Ignore/decline and tell a trusted adult", "Share your location with them"], a: 2 },
+        { q: "Before posting a photo, smart people think about...", opts: ["How many likes it gets", "Who might see it now and in the future", "The best filter", "Nothing"], a: 1 }
+      ]
+    }
+  },
+  {
+    id: 6, icon: "&#128202;", name: "Network Attack Lab",
+    desc: "Learn the real attacks from our network security report.",
+    lesson: {
+      h: "Network Attacks (from the Cyber Security Report)",
+      body: `<h3>What is a network attack?</h3>
+        <p>A <b>network attack</b> is an attempt to exploit weaknesses in a network, device, or service. Attackers want to: <b>steal sensitive information</b>, <b>disrupt services</b>, <b>spy on communications</b>, gain unauthorized access, or make money.</p>
+        <h3>Denial of Service (DoS)</h3>
+        <p>An attacker floods a server with so many requests that its <b>resources get exhausted</b> and the service becomes slow or unavailable.</p>
+        <div class="tip">&#128161; <b>DoS vs DDoS:</b> DoS = <b>one</b> attacker. DDoS = <b>many</b> devices (a botnet) attacking at the same time — much harder to stop.</div>
+        <h3>Man-in-the-Middle (MITM)</h3>
+        <p>The attacker quietly <b>intercepts</b> communication between two parties and can even <b>modify</b> it: <span class="term">User &#8596; Attacker &#8596; Server</span></p>
+        <h3>Spoofing attacks</h3>
+        <ul>
+          <li><b>ARP Spoofing</b>: inside a Local Area Network (LAN), the attacker tricks a device into linking an IP address to the attacker's MAC address. Often used to enable MITM.</li>
+          <li><b>DNS Spoofing</b>: a fake DNS response redirects users to a fake IP — e.g. <span class="term">example.com &#8594; Fake IP address</span></li>
+        </ul>
+        <h3>Port Scanning</h3>
+        <p>Scanning identifies <b>open ports</b> and available services, which an attacker can then target. Common ports: <span class="term">22 SSH | 53 DNS | 80 HTTP | 443 HTTPS</span></p>
+        <h3>Password Attacks</h3>
+        <ul>
+          <li><b>Brute Force</b>: tries every possible password combination</li>
+          <li><b>Dictionary Attack</b>: uses a list of common passwords</li>
+          <li><b>Credential Stuffing</b>: reuses usernames &amp; passwords leaked from other sites</li>
+        </ul>
+        <div class="warn">&#9888; <b>Prevention:</b> strong unique passwords, Multi-Factor Authentication (MFA), and never reusing passwords.</div>
+        <h3>Application Layer Attacks</h3>
+        <ul>
+          <li><b>SQL Injection (SQLi)</b>: injecting malicious SQL commands into a database</li>
+          <li><b>Cross-Site Scripting (XSS)</b>: injecting malicious scripts into web pages</li>
+          <li><b>Command Injection</b>: executing unauthorized system commands through an app</li>
+        </ul>
+        <h3>How to protect a network</h3>
+        <ul>
+          <li>Use a <b>Firewall</b> and encrypt connections with <b>HTTPS/TLS</b></li>
+          <li>Keep systems updated; use <b>IDS/IPS</b> to detect attacks</li>
+          <li>Enable <b>MFA</b> and apply <b>Network Segmentation</b> (don't put everything on one network)</li>
+          <li>Change default passwords; follow the <b>Least Privilege</b> principle</li>
+          <li>Train users to recognize <b>phishing</b> and social engineering</li>
+        </ul>
+        <div class="tip">&#128161; <b>Remember the key message:</b> understand how attacks work, detect threats, protect networks — and use this knowledge for authorized defensive purposes only.</div>`,
+      interactive: { type: 'attacks' },
+      quiz: [
+        { q: "What is the difference between DoS and DDoS?", opts: ["DoS uses one attacker, DDoS uses many devices", "DDoS is slower", "DoS is a type of virus", "They are the same thing"], a: 0 },
+        { q: "Port 443 is commonly used for...", opts: ["FTP", "HTTPS (secure web)", "Email spam", "File sharing"], a: 1 },
+        { q: "In a Man-in-the-Middle attack, the attacker...", opts: ["Deletes your files", "Intercepts and may modify communication between two parties", "Speeds up your internet", "Blocks all ports"], a: 1 },
+        { q: "A fake DNS response that sends you to a fake website is called...", opts: ["DNS Spoofing", "Port Scanning", "SQL Injection", "Botnet"], a: 0 },
+        { q: "Credential Stuffing works by...", opts: ["Guessing one password", "Using leaked usernames and passwords from other sites", "Sending many requests", "Scanning ports"], a: 1 },
+        { q: "Which is an application layer attack?", opts: ["SQL Injection", "Firewall", "VPN", "Router"], a: 0 },
+        { q: "Dividing a network into separate sections to limit attack spread is called...", opts: ["Network Segmentation", "Port Scanning", "Password Hashing", "DNS Caching"], a: 0 }
+      ]
+    }
+  }
+];
+
+/* ================= MISSION FLOW ================= */
+var flow = null; // { m, step, score, answers, quizIndex, correct }
+var PASS_SCORE = 4;
+
+function renderHome(){
+  var c = document.getElementById('cards');
+  c.innerHTML = MISSIONS.map(function(m){
+    var done = state.passed[m.id];
+    return '<div class="card" onclick="startMission(' + m.id + ')">' +
+      (done ? '<span class="done">&#10003;</span>' : '') +
+      '<div class="icon">' + m.icon + '</div>' +
+      '<h3>' + m.name + '</h3><p>' + m.desc + '</p></div>';
+  }).join('');
+  var b = document.getElementById('badges');
+  var icons = ['&#128274;','&#128248;','&#129513;','&#128737;','&#129300;','&#128100;'];
+  b.innerHTML = MISSIONS.map(function(m){
+    var on = state.badges[m.id];
+    return '<div class="badge ' + (on ? '' : 'locked') + '">' + (on ? m.icon : '&#128274;') + '<br>' + m.name + '</div>';
+  }).join('');
+  refreshStats();
+}
+
+function startMission(id){
+  flow = { m: MISSIONS[id], step: 'lesson', score: 0, answers: [], quizIndex: 0, correct: 0 };
+  showScreen('mission');
+  renderMission();
+}
+
+function renderMission(){
+  var body = document.getElementById('missionBody');
+  var m = flow.m;
+  if (flow.step === 'lesson'){
+    var lesson = m.lesson;
+    body.innerHTML =
+      '<h1>' + m.icon + ' ' + m.name + '</h1>' +
+      '<div class="lesson">' + lesson.body + '</div>' +
+      '<div class="navrow">' +
+        '<button class="btn" onclick="showScreen(\'home\')">&#8592; Back</button>' +
+        '<button class="btn green" onclick="startInteractive()">Begin Challenge &#8594;</button>' +
+      '</div>';
+  } else if (flow.step === 'interactive'){
+    renderInteractive();
+  } else if (flow.step === 'quiz'){
+    renderQuiz();
+  } else if (flow.step === 'done'){
+    var passed = flow.correct >= PASS_SCORE;
+    body.innerHTML =
+      '<div class="result-box"><div class="big">' + (passed ? '&#127942;' : '&#128532;') + '</div>' +
+      '<h2>' + (passed ? 'MISSION COMPLETE!' : 'Almost! Keep Training') + '</h2>' +
+      '<p class="sub">Quiz score: <b>' + flow.correct + '/' + flow.m.lesson.quiz.length + '</b> (need ' + PASS_SCORE + '+)</p>' +
+      (passed
+        ? '<p>You earned <b style="color:var(--yellow)">+' + flow.gainedXp + ' XP</b> and a new badge!</p>'
+        : '<p>Read the explanations and try again. Practice makes perfect!</p>') +
+      '</div>' +
+      '<div class="navrow">' +
+        '<button class="btn" onclick="startMission(' + m.id + ')">Retry Mission</button>' +
+        '<button class="btn green" onclick="showScreen(\'home\')">Back to Missions</button>' +
+      '</div>';
+  }
+  body.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* ================= INTERACTIVES ================= */
+function startInteractive(){ flow.step = 'interactive'; renderInteractive(); }
+
+function renderInteractive(){
+  var body = document.getElementById('missionBody');
+  var m = flow.m;
+  var html = '<h1>' + m.icon + ' ' + m.name + ' Challenge</h1><div id="minigame">';
+  switch (m.lesson.interactive.type){
+    case 'passmeter': html += passMeterHTML(); break;
+    case 'phishing':  html += phishingHTML(); break;
+    case 'malware':   html += malwareHTML(); break;
+    case 'firewall':  html += firewallHTML(); break;
+    case 'social':    html += socialHTML(); break;
+    case 'privacy':   html += privacyHTML(); break;
+    case 'attacks':   html += attacksHTML(); break;
+  }
+  html += '</div><div class="navrow" style="margin-top:16px"><button class="btn" onclick="startMission(' + m.id + ')">&#8592; Re-read lesson</button></div>';
+  body.innerHTML = html;
+  if (m.lesson.interactive.type === 'firewall') setTimeout(fwNext, 50);
+}
+
+/* Password strength meter */
+function passMeterHTML(){
+  return '<div class="lesson"><p>Type a password below and watch the <b>strength meter</b>. Try to reach <b style="color:var(--green)">STRONG</b>!</p>' +
+    '<input id="pw" class="input" type="text" placeholder="Type a password..." oninput="checkPass(this.value)">' +
+    '<div class="meter-wrap"><div class="meter"><i id="pwfill"></i></div>' +
+    '<div id="pwscore" class="strength" style="color:var(--dim)">Weak</div></div>' +
+    '<p style="color:var(--dim);font-size:13px">Rules for points: 8+ length, uppercase, lowercase, numbers, symbols, no common words.</p></div>';
+}
+var commonPw = ['123456','password','qwerty','letmein','monkey','dragon','iloveyou','admin','12345678'];
+function passScore(p){
+  var s = 0;
+  if (p.length >= 8) s++; if (p.length >= 12) s++;
+  if (/[A-Z]/.test(p)) s++; if (/[a-z]/.test(p)) s++;
+  if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++;
+  var low = p.toLowerCase();
+  if (commonPw.indexOf(low) !== -1) s = 0;
+  return s;
+}
+function checkPass(v){
+  var s = passScore(v);
+  var fill = document.getElementById('pwfill'), score = document.getElementById('pwscore');
+  var pct = Math.min(100, s * 14);
+  fill.style.width = pct + '%';
+  var col = 'var(--red)', txt = 'Very Weak';
+  if (s >= 2){ col='var(--red)'; txt='Weak'; }
+  if (s >= 4){ col='var(--yellow)'; txt='Medium'; }
+  if (s >= 5){ col='var(--cyan)'; txt='Strong'; }
+  if (s >= 7){ col='var(--green)'; txt='EXCELLENT'; }
+  if (s === 0){ txt = (v && commonPw.indexOf(v.toLowerCase()) !== -1) ? 'WARNING: too common!' : 'Very Weak'; }
+  fill.style.background = col;
+  score.textContent = txt; score.style.color = col;
+}
+
+/* Phishing interactive */
+function phishingHTML(){
+  var emails = [
+    { from:'banK-SECURITY@hotmail.com', subj:'URGENT: Account Suspended!', msg:'We need you to verify your password NOW. Click: bit.ly/verify-now', bad:true },
+    { from:'support@netflix.com', subj:'Your password was changed', msg:'If this wasn\u2019t you, visit netflix.com/help to secure your account.', bad:false },
+    { from:'win@free-prizes.ru', subj:'YOU WON a new iPhone!!!', msg:'Send your address and credit card to claim your prize today.', bad:true },
+    { from:'noreply@school.edu', subj:'Class schedule update', msg:'Your updated timetable is available on the school portal. No login required.', bad:false }
+  ];
+  var out = '<div class="lesson"><p><b>Your mission:</b> classify each email as <b style="color:var(--green)">SAFE</b> or <b style="color:var(--red)">PHISHING</b>. Click an email first to inspect it, then vote.</p><div id="emList">';
+  emails.forEach(function(e, i){
+    out += '<div class="fw-row" id="em' + i + '"><div class="pk"><b>From:</b> ' + e.from + '<br><b>Subject:</b> ' + e.subj + '<br><span style="color:var(--dim)">' + e.msg + '</span></div></div>';
+  });
+  out += '</div></div>';
+  out += '<div class="navrow"><button class="btn pink" onclick="startMission(' + flow.m.id + ')">Retry</button>' +
+         '<button class="btn green" onclick="beginPhishVote()">Now Classify Them &#8594;</button></div>';
+  window.__phishing = emails;
+  return out;
+}
+function beginPhishVote(){
+  var list = document.getElementById('emList');
+  var emails = window.__phishing;
+  list.innerHTML = emails.map(function(e, i){
+    return '<div class="fw-row"><div class="pk"><b>From:</b> ' + e.from + '<br><b>Subject:</b> ' + e.subj + '<br><span style="color:var(--dim)">' + e.msg + '</span></div>' +
+      '<button class="btn green small" onclick="votePhish(' + i + ',false)">SAFE</button>' +
+      '<button class="btn pink small" onclick="votePhish(' + i + ',true)">PHISHING</button>' +
+      '<span class="fw-tag" id="pt' + i + '"></span></div>';
+  }).join('');
+}
+function votePhish(i, guess){
+  var emails = window.__phishing;
+  var tag = document.getElementById('pt' + i);
+  if (tag.textContent) return;
+  var correct = emails[i].bad;
+  tag.textContent = (guess === correct) ? '&#10003; Correct' : '&#10007; Wrong';
+  tag.style.color = (guess === correct) ? 'var(--green)' : 'var(--red)';
+  if (guess === correct) flow.score += 10;
+  flow.correct += (guess === correct) ? 1 : 0;
+  var done = Array.prototype.filter.call(document.querySelectorAll('[id^=pt]'), function(n){ return n.textContent; }).length;
+  if (done === emails.length){
+    toast('Challenge complete! Score: ' + flow.correct + '/4');
+    setTimeout(function(){ startQuiz(); }, 800);
+  }
+}
+
+/* Malware interactive */
+function malwareHTML(){
+  return '<div class="lesson"><p><b>Spot the malware!</b> Sort these items into <b style="color:var(--green)">SAFE</b> or <b style="color:var(--red)">DANGEROUS</b>.</p><div id="mlList">' +
+    '<div class="fw-row"><div class="pk">A game downloaded from the official app store</div><button class="btn green small" onclick="voteMal(0,true)">SAFE</button><button class="btn pink small" onclick="voteMal(0,false)">DANGEROUS</button><span class="fw-tag" id="ml0"></span></div>' +
+    '<div class="fw-row"><div class="pk">An email attachment: "Invoice_FINAL.xlsm" from an unknown sender</div><button class="btn green small" onclick="voteMal(1,false)">SAFE</button><button class="btn pink small" onclick="voteMal(1,true)">DANGEROUS</button><span class="fw-tag" id="ml1"></span></div>' +
+    '<div class="fw-row"><div class="pk">A pop-up: "YOUR PC IS INFECTED — download fix.exe now"</div><button class="btn green small" onclick="voteMal(2,false)">SAFE</button><button class="btn pink small" onclick="voteMal(2,true)">DANGEROUS</button><span class="fw-tag" id="ml2"></span></div>' +
+    '<div class="fw-row"><div class="pk">Your friend\u2019s official antivirus running a scheduled scan</div><button class="btn green small" onclick="voteMal(3,true)">SAFE</button><button class="btn pink small" onclick="voteMal(3,false)">DANGEROUS</button><span class="fw-tag" id="ml3"></span></div>' +
+    '</div></div>';
+}
+function voteMal(i, correct){
+  var tag = document.getElementById('ml' + i);
+  if (tag.textContent) return;
+  tag.textContent = correct ? '&#10003; Correct' : '&#10007; Wrong';
+  tag.style.color = correct ? 'var(--green)' : 'var(--red)';
+  if (correct) flow.correct++;
+  var done = Array.prototype.filter.call(document.querySelectorAll('[id^=ml]'), function(n){ return n.textContent; }).length;
+  if (done === 4){
+    toast('Challenge complete! Score: ' + flow.correct + '/4');
+    setTimeout(function(){ startQuiz(); }, 800);
+  }
+}
+
+/* Firewall interactive */
+var fwPackets = [];
+var fwIdx = 0;
+function firewallHTML(){
+  fwPackets = [
+    { src:'10.0.0.5', port:80,  note:'Web traffic', ok:true },
+    { src:'10.0.0.5', port:443, note:'Secure web (HTTPS)', ok:true },
+    { src:'10.0.0.5', port:22,  note:'Remote admin', ok:true },
+    { src:'unknown-ip.44.19', port:4444, note:'Known botnet port', ok:false },
+    { src:'spam-mailer.net', port:25, note:'Mass-mail spam server', ok:false },
+    { src:'10.0.0.9', port:53,  note:'DNS lookup', ok:true }
+  ];
+  fwIdx = 0;
+  return '<div class="lesson"><p><b>Firewall drill.</b> Packets are arriving! Based on what you learned, <b style="color:var(--green)">ALLOW</b> trustworthy traffic and <b style="color:var(--red)">BLOCK</b> suspicious traffic.</p><div id="fwZone"></div><p id="fwScore" style="margin-top:10px">Score: 0/6</p></div>';
+}
+function fwNext(){
+  var zone = document.getElementById('fwZone');
+  if (fwIdx >= fwPackets.length){ finishFw(); return; }
+  var p = fwPackets[fwIdx];
+  zone.innerHTML = '<div class="fw-row"><div class="pk">&#128230; From: ' + p.src + ' &nbsp;|&nbsp; Port: ' + p.port + ' &nbsp;(' + p.note + ')</div>' +
+    '<button class="btn green small" onclick="fwVote(true)">ALLOW</button>' +
+    '<button class="btn pink small" onclick="fwVote(false)">BLOCK</button></div>';
+}
+function fwVote(allow){
+  var p = fwPackets[fwIdx];
+  var correct = (allow === p.ok);
+  if (correct) flow.correct++;
+  var zone = document.getElementById('fwZone');
+  zone.innerHTML = '<div class="fw-row"><div class="pk">&#128230; From: ' + p.src + ' | Port: ' + p.port + '</div>' +
+    '<span class="fw-tag" style="color:' + (correct ? 'var(--green)' : 'var(--red)') + '">' + (correct ? '&#10003; ' + (allow?'Allowed':'Blocked') + ' correctly' : '&#10007; Wrong — it should be ' + (p.ok?'ALLOWED':'BLOCKED')) + '</span></div>';
+  document.getElementById('fwScore').textContent = 'Score: ' + flow.correct + '/' + 6;
+  setTimeout(function(){ fwIdx++; fwNext(); }, 700);
+}
+function finishFw(){
+  document.getElementById('fwZone').innerHTML = '';
+  toast('Firewall drill complete! Score: ' + flow.correct + '/6');
+  setTimeout(function(){ startQuiz(); }, 700);
+}
+
+/* Social engineering interactive */
+function socialHTML(){
+  var s = [
+    { who:'A person on the phone says: "Hi, I\u2019m from IT support. Your account is hacked — tell me your password to fix it."',
+      good:'Politely say no, hang up, and call the official IT number yourself.', bad:'Give them the password to be helpful.' },
+    { who:'A classmate asks you to open a file from an unknown email they got, "just to see what it is."',
+      good:'Decline — unknown files can contain malware.', bad:'Open it, curiosity wins.' },
+    { who:'A stranger offers you free gaming skins if you share your login for 2 minutes.',
+      good:'Refuse — sharing logins gives away your account.', bad:'Share it, free skins are tempting.' },
+    { who:'"You won a contest you never entered! Just confirm your address and bank number."',
+      good:'Ignore it — this is a classic prize scam.', bad:'Send your details to claim the prize.' }
+  ];
+  var out = '<div class="lesson"><p><b>Choose your move.</b> Read each situation and pick the safest response.</p>';
+  s.forEach(function(x, i){
+    out += '<div class="scen-block" style="border-bottom:1px solid var(--line); padding:8px 0; margin:8px 0;">' +
+      '<div class="scenario">' + (i+1) + ') ' + x.who + '</div>' +
+      '<button class="opt" onclick="socialVote(' + i + ',true,this)">&#128273; ' + x.good + '</button>' +
+      '<button class="opt" onclick="socialVote(' + i + ',false,this)">&#128280; ' + x.bad + '</button>' +
+      '<div class="explain" id="soc' + i + '"></div></div>';
+  });
+  out += '<p id="socScore" style="margin-top:8px">Score: 0/4</p></div>';
+  window.__soc = s;
+  return out;
+}
+function socialVote(i, good, btn){
+  if (btn.disabled) return;
+  var expl = document.getElementById('soc' + i);
+  var correct = good;
+  if (correct) flow.correct++;
+  expl.textContent = correct ? '&#10003; Correct! You stayed safe.' : '&#10007; Be careful! The safest move: ' + window.__soc[i].good + ' Remember: never trust, always verify.';
+  expl.classList.add('show');
+  document.getElementById('socScore').textContent = 'Score: ' + flow.correct + '/4';
+  var siblings = btn.parentElement.querySelectorAll('.opt');
+  siblings.forEach(function(o){ o.disabled = true; o.classList.add(correct ? 'correct' : 'wrong'); });
+  var allDone = Array.prototype.filter.call(document.querySelectorAll('.explain'), function(n){ return n.classList.contains('show'); }).length;
+  if (allDone === 4){
+    toast('Challenge complete! Score: ' + flow.correct + '/4');
+    setTimeout(function(){ startQuiz(); }, 800);
+  }
+}
+
+/* Privacy interactive */
+function privacyHTML(){
+  var items = [
+    { t:'Posting your home address publicly on social media', bad:true },
+    { t:'Using "Friends only" for your posts', bad:false },
+    { t:'Sharing a photo of your plane ticket / travel plans before the trip', bad:true },
+    { t:'Keeping your accounts on private and limiting who follows you', bad:false }
+  ];
+  var out = '<div class="lesson"><p><b>Privacy check!</b> For each action, decide if it\u2019s <b style="color:var(--green)">GOOD</b> or <b style="color:var(--red)">RISKY</b>.</p><div>';
+  items.forEach(function(x, i){
+    out += '<div class="fw-row"><div class="pk">' + x.t + '</div>' +
+      '<button class="btn green small" onclick="votePriv(' + i + ',false)">GOOD</button>' +
+      '<button class="btn pink small" onclick="votePriv(' + i + ',true)">RISKY</button>' +
+      '<span class="fw-tag" id="pv' + i + '"></span></div>';
+  });
+  out += '</div></div>';
+  window.__priv = items;
+  return out;
+}
+function votePriv(i, guessBad){
+  var tag = document.getElementById('pv' + i);
+  if (tag.textContent) return;
+  var correct = (guessBad === window.__priv[i].bad);
+  tag.textContent = correct ? '&#10003; Correct' : '&#10007; Wrong';
+  tag.style.color = correct ? 'var(--green)' : 'var(--red)';
+  if (correct) flow.correct++;
+  var done = Array.prototype.filter.call(document.querySelectorAll('[id^=pv]'), function(n){ return n.textContent; }).length;
+  if (done === 4){
+    toast('Challenge complete! Score: ' + flow.correct + '/4');
+    setTimeout(function(){ startQuiz(); }, 800);
+  }
+}
+
+/* Network Attack Lab interactive: match the attack */
+function attacksHTML(){
+  var scenarios = [
+    { desc:'A server becomes slow, then completely offline, after being flooded by thousands of requests from MANY hacked devices at once.', opts:['DoS','DDoS','MITM','DNS Spoofing'], a:1 },
+    { desc:'You type bank.com but your browser loads a FAKE page because a malicious DNS response pointed you to the wrong IP.', opts:['ARP Spoofing','Port Scanning','DNS Spoofing','SQL Injection'], a:2 },
+    { desc:'An attacker sits IN THE MIDDLE of a conversation, secretly reading and even editing the messages as they travel.', opts:['MITM','XSS','DDoS','Brute Force'], a:0 },
+    { desc:'Inside a school LAN, an attacker sends fake ARP replies so devices link the router\u2019s IP to the attacker\u2019s MAC address.', opts:['ARP Spoofing','Command Injection','Firewall','Port Scanning'], a:0 },
+    { desc:'A hacker scans a device and discovers that ports 22 and 443 are open, revealing available services to attack.', opts:['Credential Stuffing','Port Scanning','DNS Spoofing','Botnet'], a:1 },
+    { desc:'An attacker types <span class="term">\u0027 OR \u00271\u0027=\u00271</span> into a login form to trick the database into letting them in.', opts:['XSS','SQL Injection','MITM','DDoS'], a:1 }
+  ];
+  window.__attacks = scenarios;
+  var out = '<div class="lesson"><p><b>Attack ID drill.</b> For each scenario, click the attack type that matches. Use what you learned in the lesson!</p>';
+  scenarios.forEach(function(s, i){
+    out += '<div class="scenario">' + (i+1) + ') ' + s.desc + '</div><div id="atk' + i + '">' +
+      s.opts.map(function(o, j){
+        return '<button class="opt" onclick="voteAttack(' + i + ',' + j + ',this)">' + o + '</button>';
+      }).join('') +
+      '<div class="explain" id="atexp' + i + '"></div></div>';
+  });
+  out += '<p id="atkScore" style="margin-top:8px">Score: 0/6</p></div>';
+  return out;
+}
+function voteAttack(i, choice, btn){
+  if (btn.disabled) return;
+  var s = window.__attacks[i];
+  var correct = (choice === s.a);
+  if (correct) flow.correct++;
+  var opts = btn.parentElement.querySelectorAll('.opt');
+  opts.forEach(function(o){ o.disabled = true; o.classList.add(choice === s.a ? 'correct' : 'wrong'); });
+  opts[s.a].classList.add('correct');
+  var exp = document.getElementById('atexp' + i);
+  exp.classList.add('show');
+  exp.innerHTML = (correct ? '&#10003; Correct! ' : '&#10007; The right answer is <b>' + s.opts[s.a] + '</b>. ') + s.opts[s.a] + '.';
+  document.getElementById('atkScore').textContent = 'Score: ' + flow.correct + '/6';
+  var allDone = Array.prototype.filter.call(document.querySelectorAll('.explain'), function(n){ return n.classList.contains('show'); }).length;
+  if (allDone === 6){
+    toast('Challenge complete! Score: ' + flow.correct + '/6');
+    setTimeout(function(){ startQuiz(); }, 800);
+  }
+}
+
+/* ================= QUIZ ================= */
+function startQuiz(){
+  flow.step = 'quiz';
+  flow.quizIndex = 0;
+  flow.correct = 0;
+  renderQuiz();
+}
+function renderQuiz(){
+  var body = document.getElementById('missionBody');
+  var q = flow.m.lesson.quiz[flow.quizIndex];
+  body.innerHTML =
+    '<h1>&#128221; Knowledge Check</h1>' +
+    '<div class="progress-dots">' + flow.m.lesson.quiz.map(function(_,i){ return '<div class="dot' + (i===flow.quizIndex?' on':'') + '"></div>'; }).join('') + '</div>' +
+    '<div class="quizQ"><div class="q">' + (flow.quizIndex+1) + '. ' + q.q + '</div>' +
+    q.opts.map(function(o,i){ return '<button class="opt" onclick="quizAnswer(' + i + ', this)">' + String.fromCharCode(65+i) + ') ' + o + '</button>'; }).join('') +
+    '<div class="explain" id="qexp"></div></div>';
+}
+function quizAnswer(i, el){
+  var q = flow.m.lesson.quiz[flow.quizIndex];
+  var opts = el.parentElement.querySelectorAll('.opt');
+  opts.forEach(function(o){ o.disabled = true; });
+  var correct = (i === q.a);
+  if (correct){ flow.correct++; flow.score += 20; }
+  opts.forEach(function(o, idx){ if (idx === q.a) o.classList.add('correct'); else if (idx === i && !correct) o.classList.add('wrong'); });
+  var exp = document.getElementById('qexp');
+  exp.classList.add('show');
+  exp.innerHTML = (correct ? '&#10003; <b style="color:var(--green)">Correct!</b> ' : '&#10007; <b style="color:var(--red)">Not quite.</b> ') + 'Answer: <b>' + q.opts[q.a] + '</b>.';
+  if (flow.quizIndex < flow.m.lesson.quiz.length - 1){
+    setTimeout(function(){ flow.quizIndex++; renderQuiz(); }, 1700);
+  } else {
+    setTimeout(finishMission, 1700);
+  }
+}
+
+function finishMission(){
+  var m = flow.m;
+  var passed = flow.correct >= PASS_SCORE;
+  var gained = 60 + flow.correct * 15;
+  flow.gainedXp = passed ? gained : 0;
+  if (passed){
+    state.xp += gained;
+    state.passed[m.id] = true;
+    state.badges[m.id] = true;
+    save();
+  }
+  flow.step = 'done';
+  renderMission();
+  refreshStats();
+}
+
+/* ================= MATRIX BACKGROUND ================= */
+(function(){
+  var cv = document.getElementById('matrix');
+  var ctx = cv.getContext('2d');
+  var w, h, cols, drops, fontSize = 16;
+  function resize(){
+    w = cv.width = window.innerWidth;
+    h = cv.height = window.innerHeight;
+    cols = Math.floor(w / fontSize);
+    drops = new Array(cols).fill(0);
+  }
+  resize(); window.addEventListener('resize', resize);
+  var chars = '01X!<>@#$%&*+=?';
+  setInterval(function(){
+    ctx.fillStyle = 'rgba(10,14,23,0.08)';
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = '#00ff9d';
+    ctx.font = fontSize + 'px monospace';
+    for (var i=0;i<cols;i++){
+      var ch = chars[Math.floor(Math.random()*chars.length)];
+      ctx.fillText(ch, i*fontSize, drops[i]*fontSize);
+      if (drops[i]*fontSize > h && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+  }, 60);
+})();
+
+renderHome();
+</script>
+</body>
+</html>
