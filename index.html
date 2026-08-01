@@ -78,6 +78,8 @@
   .btn.pink { border-color: var(--pink); color: var(--pink); }
   .btn.pink:hover { background: rgba(255,62,127,.15); }
   .btn.small { padding: 6px 12px; font-size: 12.5px; }
+  .btn.cyan-btn { border-color: var(--cyan); color: var(--cyan); }
+  .btn.cyan-btn:hover { background: rgba(0,229,255,.15); }
   .lesson {
     background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
     padding: 22px; margin-bottom: 18px; line-height: 1.7; font-size: 15px;
@@ -139,6 +141,7 @@
       <div class="stat">XP: <b id="xp">0</b></div>
       <div class="stat">Level: <b id="lvl">1</b></div>
       <div class="stat">Badges: <b id="badgeCount">0</b>/7</div>
+      <div class="stat">Flags: <b id="flagCount">0</b>/7</div>
       <div class="xpbar"><i id="xpfill"></i></div>
     </div>
   </header>
@@ -153,12 +156,23 @@
       <h2>&#127941; Your Badges</h2>
       <div id="badges" class="badges"></div>
     </div>
+    <div style="margin-top:30px">
+      <h2>&#128300; CTF Arena <span style="font-size:13px;color:var(--dim)">Capture The Flag challenges</span></h2>
+      <p class="sub">Hack along with the tools! Decode each secret and type the word to capture the flag. Earn +40 XP per flag.</p>
+      <div id="ctfCards" class="cards"></div>
+    </div>
   </div>
 
   <!-- MISSION SCREEN -->
   <div id="mission" class="screen">
     <button class="btn small" onclick="showScreen('home')">&#8592; Missions</button>
     <div id="missionBody"></div>
+  </div>
+
+  <!-- CTF SCREEN -->
+  <div id="ctf" class="screen">
+    <button class="btn small" onclick="showScreen('home')">&#8592; Missions</button>
+    <div id="ctfBody"></div>
   </div>
 </div>
 
@@ -169,7 +183,8 @@
 var state = {
   xp: 0,
   badges: [false,false,false,false,false,false,false],
-  passed: [false,false,false,false,false,false,false]
+  passed: [false,false,false,false,false,false,false],
+  ctf: [false,false,false,false,false,false,false]
 };
 try { var saved = JSON.parse(localStorage.getItem('cga_save')); if (saved) state = Object.assign(state, saved); } catch(e){}
 
@@ -186,6 +201,7 @@ function refreshStats(){
   var l = levelFor(state.xp);
   document.getElementById('lvl').textContent = l;
   document.getElementById('badgeCount').textContent = state.badges.filter(Boolean).length;
+  document.getElementById('flagCount').textContent = state.ctf.filter(Boolean).length;
   document.getElementById('xpfill').style.width = Math.round(lvlProgress()*100) + '%';
 }
 
@@ -468,6 +484,209 @@ var MISSIONS = [
   }
 ];
 
+/* ================= CTF ARENA ================= */
+var CTF = [
+  {
+    id: 0, icon: "&#128273;", name: "Caesar Cipher", xp: 40, word: 'secret',
+    desc: "Slide the decoder to reveal a hidden word.",
+    lesson: `Long ago, Julius Caesar sent secret messages by shifting every letter by a fixed number. 'A' became 'D', 'B' became 'E'... A shift of 3 turns HELLO into KHOOR.
+<b>Try it:</b> move the slider below until the text turns into a real English word. Then type that word to capture the flag!`,
+    tool: 'caesar', ciphertext: 'PBZOBQ'
+  },
+  {
+    id: 1, icon: "&#127744;", name: "ROT13", xp: 40, word: 'connection',
+    desc: "Apply ROT13 to read the hidden message.",
+    lesson: `ROT13 is a Caesar cipher with a shift of exactly 13. Because there are 26 letters, applying ROT13 twice brings you back to normal!
+Click the button to ROT13 the text and read the hidden word, then type it to capture the flag.`,
+    tool: 'rot13', ciphertext: 'PBAARPGVBA'
+  },
+  {
+    id: 2, icon: "&#128238;", name: "Base64", xp: 40, word: 'cyberguardian',
+    desc: "Decode the Base64 string to find the word.",
+    lesson: `Base64 turns data into 64 safe characters (A-Z, a-z, 0-9, +, /) with '=' as padding. It's used to send data through email and data URLs.
+Click DECODE to translate the Base64 text back into a word, then type that word to capture the flag.`,
+    tool: 'b64', ciphertext: 'Q3liZXJndWFyZGlhbg=='
+  },
+  {
+    id: 3, icon: "&#128241;", name: "Binary", xp: 40, word: 'byte',
+    desc: "Computers talk in 0s and 1s. Decode them!",
+    lesson: `Computers only understand two states: 0 and 1. Eight bits (0s/1s) make one BYTE, which stands for one character. 01000010 = 'B'.
+Click DECODE to turn this binary into letters, then type the word to capture the flag.`,
+    tool: 'bin', ciphertext: '01000010 01011001 01010100 01000101'
+  },
+  {
+    id: 4, icon: "&#127922;", name: "Hex Hunter", xp: 40, word: 'hack',
+    desc: "Hex numbers hide a secret word.",
+    lesson: `Hexadecimal (hex) is base-16: 0-9 then A-F. Two hex digits make one byte = one character. '68' is the letter 'h'.
+Click DECODE to translate these hex bytes into a word, then type it to capture the flag.`,
+    tool: 'hex', ciphertext: '68 61 63 6b'
+  },
+  {
+    id: 5, icon: "&#128064;", name: "Secret Source", xp: 40, word: 'inspect',
+    desc: "A hidden clue is buried in the page source.",
+    lesson: `Hackers always LOOK at the code! Secret notes, passwords and flags are often left in HTML comments.
+Open the 'web page' below, click VIEW SOURCE, and search the HTML for a hidden comment. It contains the flag word — type it!`,
+    tool: 'src', ciphertext: '<!-- SECRET: the flag word is inspect. Great work, detective! -->'
+  },
+  {
+    id: 6, icon: "&#127942;", name: "Final Boss", xp: 80, word: 'safeonline',
+    desc: "Two locks to pick. Use both tools!",
+    lesson: `The final flag is hidden behind <b>TWO</b> locks!
+<b>Step 1:</b> click DECODE BASE64 to reveal a binary message.
+<b>Step 2:</b> click DECODE BINARY to reveal the final word.
+The tools share a workspace, so step 2 reads step 1's result. Type the final word to win the trophy!`,
+    tool: 'final', ciphertext: 'MDEwMTAwMTEgMDEwMDAwMDEgMDEwMDAxMTAgMDEwMDAxMDEgMDEwMDExMTEgMDEwMDExMTAgMDEwMDExMDAgMDEwMDEwMDEgMDEwMDExMTAgMDEwMDAxMDE='
+  }
+];
+
+function openCtf(id){
+  showScreen('ctf');
+  renderCtf(id);
+}
+function renderCtf(id){
+  var t = CTF[id];
+  var body = document.getElementById('ctfBody');
+  var already = state.ctf[id];
+  var html =
+    '<h1>' + t.icon + ' CTF: ' + t.name + '</h1>' +
+    '<div class="lesson"><p><b>Mission:</b> ' + t.desc + '</p><div class="tip">&#128218; <b>Learn it:</b> ' + t.lesson + '</div></div>' +
+    '<div class="quizQ"><div class="q">The secret:</div>' +
+    '<div class="term" style="white-space:normal">' + t.ciphertext + '</div><br>' +
+    (t.tool === 'caesar' ? ctfCaesarHTML(t) : '') +
+    (t.tool === 'rot13' ? ctfRot13HTML(t) : '') +
+    (t.tool === 'b64'   ? ctfB64HTML(t) : '') +
+    (t.tool === 'bin'   ? ctfBinHTML(t) : '') +
+    (t.tool === 'hex'   ? ctfHexHTML(t) : '') +
+    (t.tool === 'src'   ? ctfSrcHTML(t) : '') +
+    (t.tool === 'final' ? ctfFinalHTML(t) : '') +
+    '<div style="margin-top:14px"><label for="ctfIn">Type the flag word:</label>' +
+    '<input id="ctfIn" class="input" type="text" placeholder="e.g. secret" autocomplete="off"></div>' +
+    '<div class="navrow" style="margin-top:10px">' +
+    '<button class="btn green" onclick="checkCtf(' + id + ')">&#127961; Check Flag</button>' +
+    '<span id="ctfMsg"></span></div>' +
+    (already ? '<div class="tip" style="margin-top:12px">&#10003; <b>Flag already captured!</b> You earned this XP already.</div>' : '') +
+    '</div>' +
+    '<div class="navrow"><button class="btn" onclick="showScreen(\'home\')">&#8592; Back</button>' +
+    '<button class="btn green" onclick="openCtf(' + ((id+1) % CTF.length) + ')">Next Challenge &#8594;</button></div>';
+  body.innerHTML = html;
+}
+
+/* --- tools --- */
+function ctfCaesarHTML(t){
+  return '<div><label>Shift: <b id="caesarShift">0</b></label>' +
+    '<input type="range" min="0" max="25" value="0" style="width:100%" oninput="ctfCaesar(this.value)">' +
+    '<div class="term" id="caesarOut" style="white-space:normal">' + t.ciphertext + '</div></div>';
+}
+function ctfCaesar(v){
+  var t = CTF[0];
+  document.getElementById('caesarShift').textContent = v;
+  var out = '';
+  for (var i=0;i<t.ciphertext.length;i++){
+    var ch = t.ciphertext.charCodeAt(i);
+    if (ch >= 65 && ch <= 90) out += String.fromCharCode(((ch-65+parseInt(v))%26)+65);
+    else if (ch >= 97 && ch <= 122) out += String.fromCharCode(((ch-97+parseInt(v))%26)+97);
+    else out += t.ciphertext[i];
+  }
+  document.getElementById('caesarOut').textContent = out;
+}
+function ctfRot13HTML(t){
+  return '<button class="btn cyan-btn" onclick="ctfRot13()">&#128260; Apply ROT13</button>' +
+    '<div class="term" id="rot13Out" style="white-space:normal;margin-top:8px">' + t.ciphertext + '</div>';
+}
+function ctfRot13(){
+  var t = CTF[1];
+  var s = t.ciphertext, out = '';
+  for (var i=0;i<s.length;i++){
+    var c = s.charCodeAt(i);
+    if (c >= 65 && c <= 90) out += String.fromCharCode(((c-65+13)%26)+65);
+    else if (c >= 97 && c <= 122) out += String.fromCharCode(((c-97+13)%26)+97);
+    else out += s[i];
+  }
+  document.getElementById('rot13Out').textContent = out;
+}
+function ctfB64HTML(t){
+  return '<button class="btn cyan-btn" onclick="ctfDecode(\'b64\')">&#128269; Decode Base64</button>' +
+    '<div class="term" id="b64Out" style="white-space:normal;margin-top:8px">?</div>';
+}
+function ctfBinHTML(t){
+  return '<button class="btn cyan-btn" onclick="ctfDecode(\'bin\')">&#128269; Decode Binary</button>' +
+    '<div class="term" id="binOut" style="white-space:normal;margin-top:8px">?</div>';
+}
+function ctfHexHTML(t){
+  return '<button class="btn cyan-btn" onclick="ctfDecode(\'hex\')">&#128269; Decode Hex</button>' +
+    '<div class="term" id="hexOut" style="white-space:normal;margin-top:8px">?</div>';
+}
+function ctfSrcHTML(t){
+  return '<div class="fw-row"><div class="pk">&#127760; https://example-secret.com/login</div>' +
+    '<button class="btn cyan-btn" onclick="ctfViewSource()">VIEW SOURCE</button></div>' +
+    '<pre class="term" id="srcOut" style="white-space:pre-wrap;display:none">&lt;html&gt;\n  &lt;!-- SECRET: the flag word is inspect. Great work, detective! --&gt;\n  &lt;body&gt;\n    &lt;form&gt;Username &amp; Password fields here&lt;/form&gt;\n  &lt;/body&gt;\n&lt;/html&gt;</pre>';
+}
+function ctfViewSource(){
+  var el = document.getElementById('srcOut');
+  el.style.display = 'block';
+}
+function ctfFinalHTML(t){
+  return '<div class="term" id="finalWork" style="white-space:normal;margin-bottom:8px">' + t.ciphertext + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '<button class="btn cyan-btn" onclick="ctfDecodeFinal(\'b64\')">&#128269; Step 1: Decode Base64</button>' +
+    '<button class="btn cyan-btn" onclick="ctfDecodeFinal(\'bin\')">&#128269; Step 2: Decode Binary</button></div>' +
+    '<div class="term" id="finalOut" style="white-space:normal;margin-top:8px">?</div>';
+}
+function ctfDecodeFinal(which){
+  var work = document.getElementById('finalWork');
+  if (which === 'b64'){
+    work.textContent = base64Decode(work.textContent);
+    document.getElementById('finalOut').textContent = 'Step 1 done! Now decode the binary.';
+  } else {
+    work.textContent = binDecode(work.textContent);
+    document.getElementById('finalOut').textContent = work.textContent;
+  }
+}
+function ctfDecode(which){
+  var t = CTF[0];
+  var el;
+  if (which === 'b64'){ el = document.getElementById('b64Out'); el.textContent = base64Decode(CTF[2].ciphertext); }
+  else if (which === 'bin'){ el = document.getElementById('binOut'); el.textContent = binDecode(CTF[3].ciphertext); }
+  else if (which === 'hex'){ el = document.getElementById('hexOut'); el.textContent = hexDecode(CTF[4].ciphertext); }
+}
+function base64Decode(s){
+  if (typeof atob === 'function') return decodeURIComponent(escape(atob(s)));
+  var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  s = s.replace(/[^A-Za-z0-9+/=]/g, '');
+  var out = '';
+  for (var i=0;i<s.length;i+=4){
+    var a = chars.indexOf(s[i]), b = chars.indexOf(s[i+1]), c = chars.indexOf(s[i+2]), d = chars.indexOf(s[i+3]);
+    out += String.fromCharCode((a<<2)|(b>>4));
+    if (c !== -1) out += String.fromCharCode(((b&15)<<4)|(c>>2));
+    if (d !== -1) out += String.fromCharCode(((c&3)<<6)|d);
+  }
+  return out;
+}
+function binDecode(s){
+  return s.trim().split(/\s+/).map(function(b){ return String.fromCharCode(parseInt(b,2)); }).join('');
+}
+function hexDecode(s){
+  return s.trim().split(/\s+/).map(function(h){ return String.fromCharCode(parseInt(h,16)); }).join('');
+}
+function checkCtf(id){
+  var t = CTF[id];
+  var val = document.getElementById('ctfIn').value.trim().toLowerCase().replace(/^flag\{/,'').replace(/\}$/,'');
+  var msg = document.getElementById('ctfMsg');
+  if (val === t.word){
+    msg.innerHTML = '<b style="color:var(--green)">&#127961; FLAG CAPTURED!</b>';
+    if (!state.ctf[id]){
+      state.ctf[id] = true;
+      state.xp += t.xp;
+      save();
+      refreshStats();
+      toast('+'+ t.xp +' XP! Flag captured: ' + t.word);
+    }
+    setTimeout(function(){ openCtf((id+1) % CTF.length); }, 1300);
+  } else {
+    msg.innerHTML = '<b style="color:var(--red)">Not quite. Decode the secret and try again!</b>';
+  }
+}
+
 /* ================= MISSION FLOW ================= */
 var flow = null; // { m, step, score, answers, quizIndex, correct }
 var PASS_SCORE = 4;
@@ -482,10 +701,17 @@ function renderHome(){
       '<h3>' + m.name + '</h3><p>' + m.desc + '</p></div>';
   }).join('');
   var b = document.getElementById('badges');
-  var icons = ['&#128274;','&#128248;','&#129513;','&#128737;','&#129300;','&#128100;'];
   b.innerHTML = MISSIONS.map(function(m){
     var on = state.badges[m.id];
     return '<div class="badge ' + (on ? '' : 'locked') + '">' + (on ? m.icon : '&#128274;') + '<br>' + m.name + '</div>';
+  }).join('');
+  var cc = document.getElementById('ctfCards');
+  cc.innerHTML = CTF.map(function(t){
+    var done = state.ctf[t.id];
+    return '<div class="card" onclick="openCtf(' + t.id + ')">' +
+      (done ? '<span class="done">&#127961;</span>' : '') +
+      '<div class="icon">' + t.icon + '</div>' +
+      '<h3>' + t.name + '</h3><p>' + t.desc + '</p></div>';
   }).join('');
   refreshStats();
 }
