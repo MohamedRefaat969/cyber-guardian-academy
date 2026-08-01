@@ -229,7 +229,12 @@ var MISSIONS = [
         { q: "How long should a strong password be?", opts: ["At least 4 characters", "At least 8 characters", "At least 12 characters", "As long as your name"], a: 2 },
         { q: "What does 2FA add to your account?", opts: ["A second lock, like a phone code", "More ads", "Faster internet", "A backup password"], a: 0 },
         { q: "Using the same password for every site is...", opts: ["Smart - easy to remember", "Safe if it's long", "Dangerous - one leak hurts all", "Only ok for email"], a: 2 },
-        { q: "Which is a smart way to keep many strong passwords?", opts: ["Write them on sticky notes", "A password manager", "Tell a friend to remember", "Use your name in all of them"], a: 1 }
+        { q: "Which is a smart way to keep many strong passwords?", opts: ["Write them on sticky notes", "A password manager", "Tell a friend to remember", "Use your name in all of them"], a: 1 },
+        { q: "A 'passphrase' is...", opts: ["A word found in the dictionary", "A long sentence you can remember, like 'Blue@Elephant!Jumps#42'", "Your name spelled backwards", "A random number only"], a: 1 },
+        { q: "Writing your password on a sticky note on your screen is...", opts: ["Smart", "Risky - anyone near you can see it", "Required by IT", "Only ok at school"], a: 1 },
+        { q: "Which of these is one of the MOST commonly cracked passwords?", opts: ["G!raffe#42@Taco", "SunnyDay!2026", "123456", "Mouse*Rain+Tree7"], a: 2 },
+        { q: "If a site or app offers 2FA, you should...", opts: ["Turn it on for extra security", "Ignore it", "Turn it off", "Only on your birthday"], a: 0 },
+        { q: "Where is the best place to keep a password manager's master password?", opts: ["In your email to yourself", "Only in your head (never share it)", "Posted on your social media", "Told to your classmates"], a: 1 }
       ]
     }
   },
@@ -256,7 +261,12 @@ var MISSIONS = [
         { q: "Real companies will NEVER ask you for ______ by email.", opts: ["Feedback", "Your birthday party date", "Your password", "Which phone you use"], a: 2 },
         { q: "What's a red flag in an email address?", opts: ["It has numbers", "It's long", "It doesn't match the company, e.g. 'amaz0n-support@mail.ru'", "It's short"], a: 2 },
         { q: "Before clicking a link in an email you should...", opts: ["Hover to check the real address", "Click quickly before it expires", "Ask a stranger", "Never check anything"], a: 0 },
-        { q: "If you already clicked a phishing link, what should you do?", opts: ["Nothing, it's fine", "Change your password & report it", "Click it again", "Send it to friends"], a: 1 }
+        { q: "If you already clicked a phishing link, what should you do?", opts: ["Nothing, it's fine", "Change your password & report it", "Click it again", "Send it to friends"], a: 1 },
+        { q: "A message says 'Congratulations, you won $1000!' and asks for your bank details. This is...", opts: ["A lucky gift", "A prize scam - never send bank details", "Normal for banks", "Probably real"], a: 1 },
+        { q: "Why do phishing emails create a sense of URGENCY?", opts: ["To be helpful", "To make you act without thinking", "Because they're in a hurry", "To follow the law"], a: 1 },
+        { q: "Hovering over a link before clicking helps you...", opts: ["Make it load faster", "See the REAL web address behind it", "Share it", "Make it bold"], a: 1 },
+        { q: "A 'friend' online you've never met asks for your home address. You should...", opts: ["Send it, they asked nicely", "Refuse and tell a trusted adult", "Send a fake address", "Post it publicly"], a: 1 },
+        { q: "The best way to check if a suspicious email about your account is real is...", opts: ["Reply to the email", "Call the company using their official number/site", "Click the link to check", "Forward it to everyone"], a: 1 }
       ]
     }
   },
@@ -288,7 +298,12 @@ var MISSIONS = [
         { q: "A program that hides inside a 'free game' to harm you is a...", opts: ["Trojan", "Screen saver", "Browser", "Driver"], a: 0 },
         { q: "A 'Your PC is infected, click here to fix it!' pop-up is...", opts: ["Usually a scam, don't click", "Always from Microsoft", "Good advice", "Required to visit sites"], a: 0 },
         { q: "Which is the SAFEST way to get a new app?", opts: ["Random pop-up ad", "Official app store or official site", "A link from a stranger", "An attachment email"], a: 1 },
-        { q: "Found a USB stick on the ground. What do you do?", opts: ["Plug it in right away", "Give it to the teacher & don't plug it in", "Open files on your PC", "Lend it to a friend to test"], a: 1 }
+        { q: "Found a USB stick on the ground. What do you do?", opts: ["Plug it in right away", "Give it to the teacher & don't plug it in", "Open files on your PC", "Lend it to a friend to test"], a: 1 },
+        { q: "Software that secretly records every key you press is a...", opts: ["Keylogger", "Screen saver", "Firewall", "Antivirus"], a: 0 },
+        { q: "The word 'malware' means...", opts: ["Nice software", "Malicious software", "Mail software", "Mobile software"], a: 1 },
+        { q: "Spyware does what?", opts: ["Secretly watches you and steals info", "Speeds up your computer", "Prints documents", "Updates your games"], a: 0 },
+        { q: "If your antivirus finds a threat, you should...", opts: ["Ignore it", "Follow its advice to quarantine/remove it", "Uninstall the antivirus", "Turn off your firewall"], a: 1 },
+        { q: "Keeping your software updated helps because updates...", opts: ["Add more colors", "Fix security holes attackers use", "Make it slower", "Show more ads"], a: 1 }
       ]
     }
   },
@@ -319,7 +334,12 @@ var MISSIONS = [
         { q: "The main job of a firewall is to...", opts: ["Make the internet faster", "Allow or block traffic", "Create passwords", "Send emails"], a: 1 },
         { q: "Free public Wi-Fi is risky because...", opts: ["It costs money", "Others on it can spy on your data", "It's too fast", "It changes your name"], a: 1 },
         { q: "What makes 'https://' safer than 'http://'?", opts: ["It's shorter", "It encrypts the connection", "It blocks all viruses", "It's a brand name"], a: 1 },
-        { q: "A VPN helps you by...", opts: ["Creating an encrypted tunnel for your traffic", "Giving free internet", "Stopping all passwords", "Making your screen brighter"], a: 0 }
+        { q: "A VPN helps you by...", opts: ["Creating an encrypted tunnel for your traffic", "Giving free internet", "Stopping all passwords", "Making your screen brighter"], a: 0 },
+        { q: "Which port is used for secure web traffic (HTTPS)?", opts: ["22", "53", "80", "443"], a: 3 },
+        { q: "Using the router's default password (like 'admin') is...", opts: ["Fine, it's from the factory", "Risky - attackers know it", "Required", "Faster"], a: 1 },
+        { q: "Network segmentation helps by...", opts: ["Making the internet slower", "Separating systems so an attack can't spread everywhere", "Adding more computers", "Hiding your name"], a: 1 },
+        { q: "In a café, what's the safest way to check your email over Wi-Fi?", opts: ["A free network with no password", "A VPN or your phone's hotspot", "A network named 'FreeWiFi'", "No protection needed"], a: 1 },
+        { q: "The small padlock icon next to a web address means...", opts: ["The site is fun", "The connection is encrypted and protected", "You must pay", "It's a game"], a: 1 }
       ]
     }
   },
@@ -345,7 +365,12 @@ var MISSIONS = [
         { q: "Someone calls saying they're 'IT support' and needs your password. You should...", opts: ["Give it quickly", "Politely decline and verify by calling the real IT number", "Email it to them", "Read it slowly"], a: 1 },
         { q: "A stranger at the door asks you to hold it open because 'their badge won't scan'. This is...", opts: ["Tailgating, a common trick", "Very normal", "A school rule", "No risk at all"], a: 0 },
         { q: "A 'free' USB drive left on a table is...", opts: ["A lucky gift", "Likely bait with malware — avoid it", "Always safe to plug in", "Best given to a friend"], a: 1 },
-        { q: "Who is allowed to know your password?", opts: ["Your best friend", "IT support", "Your teacher", "No one — it stays secret"], a: 3 }
+        { q: "Who is allowed to know your password?", opts: ["Your best friend", "IT support", "Your teacher", "No one — it stays secret"], a: 3 },
+        { q: "Why do attackers use social engineering instead of hacking computers?", opts: ["It's easier to trick people than to break code", "Computers are too slow", "It's more fun", "They don't have computers"], a: 0 },
+        { q: "A caller says they're 'the manager' and orders you to act NOW. This uses...", opts: ["Kindness", "Authority and urgency to pressure you", "Magic", "Good manners"], a: 1 },
+        { q: "If you're unsure a phone call is really from your bank, you should...", opts: ["Trust the caller", "Hang up and call the official number yourself", "Give one small detail to test them", "Tell them everything"], a: 1 },
+        { q: "Accepting a stranger's 'too good to be true' offer online is...", opts: ["Lucky", "A bait used by scammers", "Always safe", "Required"], a: 1 },
+        { q: "Which piece of information should you NEVER confirm to a caller you don't know?", opts: ["Your favorite color", "Your date of birth and security codes", "Your hobbies", "The weather"], a: 1 }
       ]
     }
   },
@@ -372,7 +397,12 @@ var MISSIONS = [
         { q: "What's a good social media privacy setting?", opts: ["Public so everyone sees", "Friends only", "Only your hometown", "No settings needed"], a: 1 },
         { q: "Sharing your home address online is...", opts: ["Fine with friends", "Risky - it's personal info", "Required for school", "Always safe"], a: 1 },
         { q: "A stranger sends a friend request. Best move?", opts: ["Accept & chat", "Accept to be polite", "Ignore/decline and tell a trusted adult", "Share your location with them"], a: 2 },
-        { q: "Before posting a photo, smart people think about...", opts: ["How many likes it gets", "Who might see it now and in the future", "The best filter", "Nothing"], a: 1 }
+        { q: "Before posting a photo, smart people think about...", opts: ["How many likes it gets", "Who might see it now and in the future", "The best filter", "Nothing"], a: 1 },
+        { q: "Which of these is private information?", opts: ["Your favorite movie", "Your home address and phone number", "The name of your school subject", "The weather"], a: 1 },
+        { q: "Turning off location services when you don't need them is...", opts: ["A good privacy habit", "Bad, apps need it", "Illegal", "A waste of time"], a: 0 },
+        { q: "Before posting a photo that includes a friend, you should...", opts: ["Post it right away", "Ask for their permission", "Hide it from them", "Edit their face out"], a: 1 },
+        { q: "Posting your travel plans before the trip is risky because...", opts: ["You might change your mind", "Strangers know when your home is empty", "It's bad luck", "Photos use data"], a: 1 },
+        { q: "Screenshots and copies of your posts...", opts: ["Disappear when you delete", "Can live forever even after you delete", "Are always private", "Cost money"], a: 1 }
       ]
     }
   },
@@ -425,7 +455,14 @@ var MISSIONS = [
         { q: "A fake DNS response that sends you to a fake website is called...", opts: ["DNS Spoofing", "Port Scanning", "SQL Injection", "Botnet"], a: 0 },
         { q: "Credential Stuffing works by...", opts: ["Guessing one password", "Using leaked usernames and passwords from other sites", "Sending many requests", "Scanning ports"], a: 1 },
         { q: "Which is an application layer attack?", opts: ["SQL Injection", "Firewall", "VPN", "Router"], a: 0 },
-        { q: "Dividing a network into separate sections to limit attack spread is called...", opts: ["Network Segmentation", "Port Scanning", "Password Hashing", "DNS Caching"], a: 0 }
+        { q: "Dividing a network into separate sections to limit attack spread is called...", opts: ["Network Segmentation", "Port Scanning", "Password Hashing", "DNS Caching"], a: 0 },
+        { q: "A DDoS attack uses a 'botnet'. A botnet is...", opts: ["A type of firewall", "Many hacked devices controlled by one attacker", "A DNS server", "A web browser"], a: 1 },
+        { q: "Port 22 is commonly used for...", opts: ["SSH (remote admin)", "HTTP", "Email", "Games"], a: 0 },
+        { q: "A brute force attack...", opts: ["Tries every possible password combination", "Uses one leaked password", "Sends fake emails", "Scans for open ports"], a: 0 },
+        { q: "XSS (Cross-Site Scripting) works by...", opts: ["Injecting malicious scripts into web pages", "Flooding a server", "Stealing Wi-Fi", "Blocking ports"], a: 0 },
+        { q: "'Least Privilege' means...", opts: ["Everyone gets admin rights", "Users get only the access they truly need", "No one can log in", "All passwords are short"], a: 1 },
+        { q: "The best defense against password attacks is...", opts: ["Short passwords", "Strong unique passwords plus MFA", "Sharing passwords", "Default passwords"], a: 1 },
+        { q: "Port scanning is dangerous because it...", opts: ["Speeds up the internet", "Reveals open ports and services an attacker can target", "Creates passwords", "Deletes files"], a: 1 }
       ]
     }
   }
