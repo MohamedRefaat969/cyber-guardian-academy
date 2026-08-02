@@ -114,6 +114,12 @@
   .fw-row .pk { font-family: Consolas, monospace; color: var(--cyan); font-size: 14px; flex: 1; }
   .fw-row .btn { padding: 6px 16px; font-size: 13px; }
   .fw-tag { font-size: 12px; padding: 2px 8px; border-radius: 6px; margin-left: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 12px 0; }
+  .node { background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 2px; text-align: center; font-size: 11px; color: var(--dim); transition: .3s; }
+  .node.infected { background: rgba(255,62,127,.2); border-color: var(--pink); color: var(--pink); }
+  .ransom { background: #16090d; border: 2px solid var(--red); border-radius: 10px; padding: 18px; color: var(--red); font-family: Consolas, monospace; text-align: center; margin: 12px 0; }
+  .ransom .big { font-size: 22px; }
+  .lab-log { background: #0a0e17; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 40px; font-family: Consolas, monospace; font-size: 13px; color: var(--cyan); }
   .scenario { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 12px 0; font-style: italic; }
   .result-box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 28px; text-align: center; margin: 20px 0; }
   .result-box .big { font-size: 44px; }
@@ -161,6 +167,11 @@
       <p class="sub">Hack along with the tools! Decode each secret and type the word to capture the flag. Earn +40 XP per flag.</p>
       <div id="ctfCards" class="cards"></div>
     </div>
+    <div style="margin-top:30px">
+      <h2>&#129514; Virus Lab <span style="font-size:13px;color:var(--dim)">Safe malware simulations</span></h2>
+      <p class="sub">See what malware LOOKS like — in a sandbox. Nothing here is real: it's all animation, nothing touches your computer. +20 XP per demo.</p>
+      <div id="labCards" class="cards"></div>
+    </div>
   </div>
 
   <!-- MISSION SCREEN -->
@@ -174,6 +185,12 @@
     <button class="btn small" onclick="showScreen('home')">&#8592; Missions</button>
     <div id="ctfBody"></div>
   </div>
+
+  <!-- VIRUS LAB SCREEN -->
+  <div id="lab" class="screen">
+    <button class="btn small" onclick="showScreen('home')">&#8592; Missions</button>
+    <div id="labBody"></div>
+  </div>
 </div>
 
 <div class="footer">CYBER GUARDIAN ACADEMY &bull; An educational game for beginners &bull; Learn to stay safe online</div>
@@ -184,7 +201,8 @@ var state = {
   xp: 0,
   badges: [false,false,false,false,false,false,false],
   passed: [false,false,false,false,false,false,false],
-  ctf: [false,false,false,false,false,false,false]
+  ctf: [false,false,false,false,false,false,false],
+  lab: [false,false,false]
 };
 try { var saved = JSON.parse(localStorage.getItem('cga_save')); if (saved) state = Object.assign(state, saved); } catch(e){}
 
@@ -687,6 +705,138 @@ function checkCtf(id){
   }
 }
 
+/* ================= VIRUS LAB (SAFE SIMULATIONS) ================= */
+var LABS = [
+  { id: 0, icon: "&#128021;", name: "Ransomware Sim", xp: 20, desc: "Watch a fake ransomware attack, then stop it." },
+  { id: 1, icon: "&#128025;", name: "Worm Spread Sim", xp: 20, desc: "Release a fake worm on a fake network." },
+  { id: 2, icon: "&#128187;", name: "Keylogger Demo", xp: 20, desc: "Type into a sandbox and watch the key log." }
+];
+
+function openLab(id){ showScreen('lab'); renderLab(id); }
+function renderLab(id){
+  var l = LABS[id];
+  var body = document.getElementById('labBody');
+  var html = '<h1>' + l.icon + ' ' + l.name + '</h1>' +
+    '<div class="lesson"><p>' + l.desc + '</p>' +
+    '<div class="warn">&#9888; <b>Sandbox warning:</b> This is a <b>simulation</b> — pure animation. It cannot harm your computer, read your files, or touch the internet. It only shows what REAL malware looks like so you know the warning signs.</div>' +
+    '</div><div id="labZone">' + labHTML(id) + '</div>' +
+    '<div class="navrow" style="margin-top:14px"><button class="btn" onclick="showScreen(\'home\')">&#8592; Back</button>' +
+    '<button class="btn green" onclick="openLab(' + ((id+1) % LABS.length) + ')">Next Demo &#8594;</button></div>';
+  body.innerHTML = html;
+  if (id === 1) labWormBuild();
+}
+function labHTML(id){
+  if (id === 0) return '<button class="btn pink" onclick="labRansomwareStart()">&#128021; START FAKE ATTACK</button><div id="labRansom" style="display:none;margin-top:12px"></div>' + labDoneMark(0);
+  if (id === 1) return '<div class="navrow" style="margin-bottom:8px"><button class="btn pink" id="releaseBtn" onclick="labWormRelease()">&#128025; Release Worm</button>' +
+    '<button class="btn green" onclick="labWormReset()">&#128260; Reset Network</button></div>' +
+    '<div class="grid" id="wormGrid"></div><p style="color:var(--dim);font-size:13px">A worm spreads <b>by itself</b> — no clicks needed after release. Watch it jump to every connected computer.</p>' + labDoneMark(1);
+  if (id === 2) return '<label>Type here (sandbox only — nothing leaves this page):</label>' +
+    '<input id="keyBox" class="input" type="text" placeholder="Type anything..." oninput="labKeyLog(this.value)" autocomplete="off">' +
+    '<div class="lab-log" id="keyLog">Keystroke log: (waiting for input...)</div>' +
+    '<button class="btn small" style="margin-top:8px" onclick="labKeyClear()">Clear Log</button>' +
+    '<p style="color:var(--dim);font-size:13px;margin-top:8px">A real keylogger records <b>every</b> key you press — silently. That\u2019s why you never type passwords on untrusted devices.</p>' + labDoneMark(2);
+  return '';
+}
+function labDoneMark(id){ return state.lab[id] ? '<div class="tip" style="margin-top:12px">&#10003; <b>Demo completed</b> (+' + LABS[id].xp + ' XP earned)</div>' : ''; }
+function labMarkDone(id){
+  if (!state.lab[id]){
+    state.lab[id] = true;
+    state.xp += LABS[id].xp;
+    save(); refreshStats();
+    toast('+' + LABS[id].xp + ' XP! ' + LABS[id].name + ' completed');
+  }
+}
+
+/* --- Demo 0: Fake ransomware --- */
+var labTimer = null;
+function labRansomwareStart(){
+  var zone = document.getElementById('labRansom');
+  zone.style.display = 'block';
+  zone.innerHTML = '<div class="term" id="ramTerm" style="white-space:pre-wrap;min-height:130px"></div>' +
+    '<div class="meter" style="margin:10px 0"><i id="ramBar" style="width:0%;background:var(--red)"></i></div><div id="ramNote"></div>';
+  var files = ['Documents\\report.docx','Pictures\\holiday.jpg','Music\\playlist.mp3','School\\project.pptx','Downloads\\game_save.bin'];
+  var term = document.getElementById('ramTerm');
+  var bar = document.getElementById('ramBar');
+  var i = 0;
+  term.textContent = '> ransomware-demo started (100% FAKE, safe sandbox)\n';
+  function next(){
+    if (i >= files.length){ showRamNote(); return; }
+    term.textContent += '> encrypting C:\\Users\\Student\\' + files[i] + ' ... LOCKED (AES-256)\n';
+    term.scrollTop = term.scrollHeight;
+    bar.style.width = Math.round(((i+1)/files.length)*100) + '%';
+    i++;
+    labTimer = setTimeout(next, 420);
+  }
+  next();
+}
+function showRamNote(){
+  document.getElementById('ramNote').innerHTML =
+    '<div class="ransom"><div class="big">&#128481; YOUR FILES ARE ENCRYPTED</div>' +
+    '<p>To unlock them, send <b>0.05 BTC</b> to wallet: <span style="color:var(--yellow)">1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa</span></p>' +
+    '<p style="font-size:12px;color:var(--dim)">(Fake note. In reality: never pay — attackers often don\u2019t even unlock your files.)</p></div>' +
+    '<div class="warn">&#9888; <b>Real-world lesson:</b> If ransomware hits you: turn the device off, don\u2019t pay, restore from a backup, and report it.</div>' +
+    '<button class="btn green" onclick="labRansomwareStop()">&#128686; STOP DEMO (safe reset)</button>';
+}
+function labRansomwareStop(){
+  if (labTimer) clearTimeout(labTimer);
+  var zone = document.getElementById('labRansom');
+  zone.innerHTML = '<div class="tip">&#10003; <b>All reset.</b> Nothing actually happened — every file name was made up, and this page can\u2019t touch your real files. Refresh the page to be extra sure!</div>';
+  labMarkDone(0);
+}
+
+/* --- Demo 1: Worm spread --- */
+var wormTimer = null;
+function labWormBuild(){
+  var g = document.getElementById('wormGrid');
+  var html = '';
+  for (var i=0;i<25;i++) html += '<div class="node" id="node' + i + '">&#128187; PC' + (i+1) + '</div>';
+  g.innerHTML = html;
+  document.getElementById('releaseBtn').disabled = false;
+}
+function labWormRelease(){
+  if (document.getElementById('releaseBtn').disabled) return;
+  document.getElementById('releaseBtn').disabled = true;
+  var infected = [12];
+  document.getElementById('node12').classList.add('infected');
+  var steps = 0;
+  function tick(){
+    steps++;
+    var next = [];
+    infected.forEach(function(n){
+      var r = Math.floor(n/5), c = n % 5;
+      [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(function(p){
+        if (p[0] >= 0 && p[0] < 5 && p[1] >= 0 && p[1] < 5){
+          var idx = p[0]*5 + p[1];
+          if (infected.indexOf(idx) === -1 && next.indexOf(idx) === -1){
+            next.push(idx);
+            document.getElementById('node' + idx).classList.add('infected');
+          }
+        }
+      });
+    });
+    infected = infected.concat(next);
+    if (next.length === 0 || steps > 12){ document.getElementById('releaseBtn').disabled = false; return; }
+    wormTimer = setTimeout(tick, 320);
+  }
+  tick();
+}
+function labWormReset(){
+  if (wormTimer) clearTimeout(wormTimer);
+  labWormBuild();
+  labMarkDone(1);
+}
+
+/* --- Demo 2: Keylogger --- */
+function labKeyLog(v){
+  var log = document.getElementById('keyLog');
+  log.textContent = 'Keystroke log: "' + v + '" (' + v.length + ' key' + (v.length === 1 ? '' : 's') + ') — a real keylogger would record this silently.';
+  labMarkDone(2);
+}
+function labKeyClear(){
+  document.getElementById('keyBox').value = '';
+  labKeyLog('');
+}
+
 /* ================= MISSION FLOW ================= */
 var flow = null; // { m, step, score, answers, quizIndex, correct }
 var PASS_SCORE = 4;
@@ -712,6 +862,14 @@ function renderHome(){
       (done ? '<span class="done">&#127961;</span>' : '') +
       '<div class="icon">' + t.icon + '</div>' +
       '<h3>' + t.name + '</h3><p>' + t.desc + '</p></div>';
+  }).join('');
+  var lc = document.getElementById('labCards');
+  lc.innerHTML = LABS.map(function(l){
+    var done = state.lab[l.id];
+    return '<div class="card" onclick="openLab(' + l.id + ')">' +
+      (done ? '<span class="done">&#10003;</span>' : '') +
+      '<div class="icon">' + l.icon + '</div>' +
+      '<h3>' + l.name + '</h3><p>' + l.desc + '</p></div>';
   }).join('');
   refreshStats();
 }
